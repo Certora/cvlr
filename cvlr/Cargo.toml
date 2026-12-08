@@ -19,13 +19,13 @@ pre-release-replacements = [
   {file="../CHANGELOG.md", search="\\.\\.\\.HEAD", replace="...{{tag_name}}", exactly=1},
   {file="../CHANGELOG.md", search="ReleaseDate", replace="{{date}}", min=1},
   {file="../CHANGELOG.md", search="<!-- next-header -->", replace="<!-- next-header -->\n## [Unreleased] - ReleaseDate\n", exactly=1},
-  {file="../CHANGELOG.md", search="<!-- next-url -->", replace="<!-- next-url -->\n[Unreleased]: https://github.com/crate-ci/cargo-release/compare/{{tag_name}}...HEAD", exactly=1},
+  {file="../CHANGELOG.md", search="<!-- next-url -->", replace="<!-- next-url -->\n[Unreleased]: https://github.com/Certora/cvlr/compare/{{tag_name}}...HEAD", exactly=1},
 ]
 
 [features]
 default = ["cvlr-nondet/std"]
 vacuity = ["cvlr-asserts/vacuity"]
-rt = ["cvlr-asserts/rt", "cvlr-mathint/rt", "cvlr-log/rt", "cvlr-nondet/rt"]
+rt = ["cvlr-asserts/rt", "cvlr-mathint/rt", "cvlr-log/rt", "cvlr-nondet/rt", "cvlr-fixed/rt"]
 no-loc = ["cvlr-log/no-loc", "cvlr-asserts/no-loc"]
 
 [dependencies]
@@ -40,4 +40,9 @@ cvlr-derive = { workspace = true }
 cvlr-decimal = { workspace = true }
 cvlr-fixed = { workspace = true }
 cvlr-spec = { workspace = true }
+
+[dev-dependencies]
+cvlr-rule-manifest = { workspace = true, features = ["tokens"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 

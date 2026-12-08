@@ -8,6 +8,62 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 <!-- next-header -->
 ## [Unreleased] - ReleaseDate
 
+## [0.6.4] - 2026-11-25
+
+### Added
+  - `cvlr-fixed`'s `exact` module, behind the `fixed` feature:
+    `ExactFixedU128<Frac>`, a verification-only stand-in for a program's
+    128-bit `fixed::FixedU128<Frac>` that computes exactly what the wide type
+    computes. It wraps the wide type and delegates to it, except that
+    fixed-point `*` and `/` in all their forms, rounding (`int`, `frac`,
+    `floor`, `round_to_zero`, `ceil`, `round`), comparisons with primitive
+    integers and `From` a primitive integer are computed on native integers,
+    which the Prover models exactly, instead of through 256-bit intermediates.
+    Its operators, `ceil` and `round` panic on overflow exactly when the
+    program's `fixed` does.
+  - `cvlr_fixed::exact_lit!`, a compile-time literal of such a type, the
+    stand-in for `fixed_macro`'s literal macros.
+
+### Changed
+  - `cvlr`'s `rt` feature now enables `cvlr-fixed/rt`, so host builds through
+    `cvlr` get `cvlr-fixed`'s host implementations.
+
+## [0.6.3] - 2026-11-18
+
+### Added
+  - `cvlr-fixed`'s `narrow` module, behind a new `fixed` feature:
+    `NarrowFixedU128<Frac, NFrac>`, a verification-only stand-in for a
+    program's 128-bit `fixed::FixedU128<Frac>` that computes at 64 bits with
+    `NFrac` fractional bits. It keeps the wide type's `u128` bit encoding, its
+    overflow behavior and the parts of its API programs commonly use; every
+    result is the wide result rounded down to the narrow grid. Results that
+    fit only the wide type are assumed away, except by `saturating_*` and
+    `from_bits`, which clamp to the narrow maximum. The operations the Prover
+    would otherwise see as 128-bit shifts, products, divisions or sums are
+    native integers, which it models exactly, with or without
+    `-solanaTACSoundSignedMath`.
+  - `cvlr_fixed::narrow_lit!`, a compile-time literal of such a type, the
+    stand-in for `fixed_macro`'s literal macros.
+
+## [0.6.2] - 2026-10-27
+
+### Added
+  - Documentation for every public item in the workspace, with corrections to
+    existing docs where they disagreed with how the Prover models the item; CI
+    now fails on undocumented public items.
+  - `cvlr-nondet` exports `cvlr_nondet_u32` and `cvlr_nondet_u64`, for
+    `cvlr-soroban`'s generated sanity rules.
+  - `#[rule]` records each compiled rule's name in the `.cvlr_rules` section of
+    the program.
+  - `cvlr-rule-manifest` crate: the `.cvlr_rules` format, its anchor record, and
+    the record static a rule macro emits, for reuse by other chains' `#[rule]`.
+
+### Changed
+  - On `wasm32-*-none` targets, the Prover intrinsics are imported from the
+    `env` wasm module, as Soroban contracts link them.
+  - `cvlr-spec` is `#![no_std]`, so `no_std` crates such as Soroban contracts
+    on recent `soroban-sdk` can use it.
+
 ## [0.6.1] - 2026-03-28
 
 # Changes
@@ -86,8 +142,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 
 <!-- next-url -->
-[Unreleased]: https://github.com/crate-ci/cargo-release/compare/cvlr-v0.6.1...HEAD
-[0.6.1]: https://github.com/crate-ci/cargo-release/compare/cvlr-v0.6.0...cvlr-v0.6.1
+[Unreleased]: https://github.com/Certora/cvlr/compare/cvlr-v0.6.4...HEAD
+[0.6.4]: https://github.com/Certora/cvlr/compare/cvlr-v0.6.3...cvlr-v0.6.4
+[0.6.3]: https://github.com/Certora/cvlr/compare/cvlr-v0.6.2...cvlr-v0.6.3
+[0.6.2]: https://github.com/Certora/cvlr/compare/cvlr-v0.6.1...cvlr-v0.6.2
+[0.6.1]: https://github.com/Certora/cvlr/compare/cvlr-v0.6.0...cvlr-v0.6.1
 [0.6.0]: https://github.com/Certora/cvlr/compare/cvlr-v0.5.0...cvlr-v0.6.0
 [0.5.0]: https://github.com/Certora/cvlr/compare/cvlr-v0.4.2...cvlr-v0.5.0
 [0.4.2]: https://github.com/Certora/cvlr/compare/v0.4.1...cvlr-v0.4.2

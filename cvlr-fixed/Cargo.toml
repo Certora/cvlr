@@ -15,9 +15,16 @@ repository.workspace = true
 
 [features]
 rt = ["cvlr-mathint/rt", "cvlr-nondet/rt", "cvlr-asserts/rt", "cvlr-log/rt"]
+## The `narrow` and `exact` modules: verification-only stand-ins for a 128-bit `fixed` type,
+## computing at 64 bits (`narrow`) or exactly at the full width (`exact`).
+fixed = ["dep:fixed"]
 
 [dependencies]
 cvlr-nondet = { workspace = true, default-features = false }
 cvlr-asserts = { workspace = true }
 cvlr-mathint = { workspace = true }
 cvlr-log = { workspace = true }
+fixed = { version = "1.23", optional = true, default-features = false }
+
+[dev-dependencies]
+cvlr-fixed = { path = ".", features = ["rt", "fixed"] }
