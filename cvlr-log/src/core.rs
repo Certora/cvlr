@@ -1,9 +1,5 @@
 pub mod rt_decls {
-    #[cfg_attr(
-        all(target_family = "wasm", target_os = "none"),
-        link(wasm_import_module = "env")
-    )]
-    #[allow(improper_ctypes)]
+    #[link(wasm_import_module = "env")]
     extern "C" {
         pub fn CVT_calltrace_print_tag(tag: &str);
 
