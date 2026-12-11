@@ -1,5 +1,5 @@
-//! The standard library's checked, saturating and wrapping integer operations,
-//! computed on native integers.
+//! The standard library's checked and saturating integer operations, and
+//! `wrapping_sub`, computed on native integers.
 //!
 //! A program's `checked_mul`, `saturating_sub` and the like are, to the
 //! Prover, a bit-vector operation with an overflow test hanging off it, and
@@ -40,17 +40,24 @@
 //! # What the Prover needs
 //!
 //! Run with `-solanaTACMathInt true` and `-solanaTACSoundSignedMath true`.
-//! Without sound signed math, a result of one of these functions can compare
-//! unequal to the standard library's even where each equals the exact value
-//! the Prover computes for it. The rules in
-//! `tests/fixtures/native_math_prover` check every function against the
-//! standard library's operation, and need a Prover that encodes 128-bit
-//! arithmetic and overflow checks correctly under sound signed math
-//! (CERT-10061, CERT-10177).
+//! Without sound signed math, a negative result computed here is not
+//! represented the way the program's own negative values are: it can compare
+//! unequal to the standard library's result, even where each equals the exact
+//! value the Prover computes for it, and the program's signed comparisons on
+//! it cannot be trusted. The rules in `tests/fixtures/native_math_prover`
+//! check every function against the standard library's operation; they need
+//! a Prover that encodes 128-bit arithmetic and overflow checks correctly
+//! under sound signed math, which the Prover does from release 8.20.0.
 //!
 //! The functions are `#[inline]`, not `#[inline(always)]`: with them forced
 //! into the caller, the rules for `checked_mul` on `i64` and `i128` and
 //! `saturating_mul` on `i128` time out.
+//!
+//! Each 128-bit result reaches the program as a `u128` through
+//! `NativeInt::into_u128`. The Prover writes that `u128` only when it can find
+//! the stack slot that receives it, and otherwise logs "Cannot determine the
+//! returned low and high bits" and leaves the result unconstrained. A run that
+//! logs that warning cannot be trusted.
 //!
 //! # Run-time implementation
 //!
@@ -147,13 +154,14 @@ macro_rules! impl_native_signed_math {
             /// The largest value of the signed type.
             #[inline]
             fn smax() -> NativeInt {
-                $u_max / 2
+                $u_max / 2u64
             }
 
-            /// The smallest value of the signed type, sign-extended.
+            /// The smallest value of the signed type, sign-extended, from
+            /// `smax()`.
             #[inline]
-            fn smin() -> NativeInt {
-                (smax() + 1u64).sext($bits)
+            fn smin(smax: NativeInt) -> NativeInt {
+                (smax + 1u64).sext($bits)
             }
 
             #[inline]
@@ -169,7 +177,8 @@ macro_rules! impl_native_signed_math {
 
             #[inline]
             fn checked(r: NativeInt) -> Option<$signed> {
-                if r.sge(smin()) && r.sle(smax()) {
+                let smax = smax();
+                if r.sge(smin(smax)) && r.sle(smax) {
                     Some(wrap(r))
                 } else {
                     None
@@ -178,31 +187,39 @@ macro_rules! impl_native_signed_math {
 
             #[inline]
             fn saturated(r: NativeInt) -> $signed {
-                if r.slt(smin()) {
-                    wrap(smin())
-                } else if r.sgt(smax()) {
-                    wrap(smax())
+                let smax = smax();
+                if r.slt(smin(smax)) {
+                    $signed::MIN
+                } else if r.sgt(smax) {
+                    $signed::MAX
                 } else {
                     wrap(r)
+                }
+            }
+
+            /// `|w|` for a widened `w`, and whether `w` is negative.
+            #[inline]
+            fn abs_sign(w: NativeInt) -> (NativeInt, bool) {
+                if w.slt(zero()) {
+                    (-w, true)
+                } else {
+                    (w, false)
                 }
             }
 
             /// `|x|`, which for the smallest value is `smax() + 1`.
             #[inline]
             fn magnitude(x: $signed) -> NativeInt {
-                let w = widen(x);
-                if w.slt(zero()) {
-                    -w
-                } else {
-                    w
-                }
+                abs_sign(widen(x)).0
             }
 
             /// `lhs / rhs` rounded toward zero, for `rhs != 0`, unbounded.
             #[inline]
             fn quotient(lhs: $signed, rhs: $signed) -> NativeInt {
-                let q = magnitude(lhs) / magnitude(rhs);
-                if is_negative(lhs) != is_negative(rhs) {
+                let (l, l_negative) = abs_sign(widen(lhs));
+                let (r, r_negative) = abs_sign(widen(rhs));
+                let q = l / r;
+                if l_negative != r_negative {
                     -q
                 } else {
                     q
@@ -499,7 +516,7 @@ macro_rules! impl_native_unsigned_math {
             #[inline]
             fn saturated(r: NativeInt) -> $unsigned {
                 if r > umax() {
-                    <$unsigned>::from(umax())
+                    $unsigned::MAX
                 } else {
                     <$unsigned>::from(r)
                 }
@@ -600,9 +617,8 @@ macro_rules! impl_native_unsigned_math {
                 if cfg!(feature = "rt") {
                     return x.min($signed::MAX as $unsigned) as $signed;
                 }
-                let smax = umax() / 2;
-                if NativeInt::from(x) > smax {
-                    <$unsigned>::from(smax) as $signed
+                if NativeInt::from(x) > umax() / 2u64 {
+                    $signed::MAX
                 } else {
                     x as $signed
                 }
