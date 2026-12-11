@@ -34,6 +34,7 @@
 //! | arbitrary inputs | `nondet()`, `nondet_with`, `nondet_option`, `#[derive(Nondet)]`, `havoc::alloc_ref_havoced` | [`nondet`](mod@nondet), [`derive`](mod@derive) |
 //! | readable counterexamples | `clog!`, `CvlrLog`, `#[derive(CvlrLog)]`, `CvlrLogger` | [`log`], [`derive`](mod@derive) |
 //! | exact arithmetic | `NativeInt` (256-bit), `is_u64` and friends | [`mathint`] |
+//! | a program's `checked_*`/`saturating_*` arithmetic on native integers | `NativeSignedMath`, `NativeUnsignedMath` | [`mathint::native_math`] |
 //! | fixed-point / decimal values | `NativeFixedU64`, `NativeFixedU128`, `NativeDecimal` | [`fixed`], [`decimal`] |
 //! | reusable pre/postconditions | `#[predicate]`, `cvlr_def_predicate!`, `cvlr_spec!`, `cvlr_invar_spec!`, `cvlr_rules!`, `cvlr_lemma!` | [`spec`], [`macros`] |
 //! | adapt the code under verification | `#[mock_fn]`, `#[hook_on_entry]`, `#[hook_on_exit]`, `#[early_panic]` | prelude |
@@ -61,7 +62,8 @@ pub mod asserts {
 }
 
 /// `NativeInt`, the Prover's 256-bit integer, for exact arithmetic in specs,
-/// and the `is_u*` range checks. Re-exports [`cvlr_mathint`](mod@cvlr_mathint).
+/// the `is_u*` range checks, and `native_math`, the standard library's integer
+/// operations computed on native integers. Re-exports [`cvlr_mathint`](mod@cvlr_mathint).
 pub mod mathint {
     pub use cvlr_mathint::*;
 }

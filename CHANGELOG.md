@@ -8,6 +8,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 <!-- next-header -->
 ## [Unreleased] - ReleaseDate
 
+### Added
+  - `cvlr-mathint`'s `native_math` module (also `cvlr::mathint::native_math`):
+    the standard library's `checked_*`, `saturating_*` and `wrapping_sub`
+    operations on `i64`, `i128`, `u64` and `u128`, plus `unsigned_abs`,
+    `is_positive`, `is_negative` and a few clamping helpers, computed on
+    native integers. Each returns exactly what the standard library's
+    operation returns, overflow included, and `saturating_div` panics on a
+    zero divisor as the standard library's does. Available as free functions
+    (`i128_ops::checked_mul`) and as `n_`-prefixed methods of the
+    `NativeSignedMath` and `NativeUnsignedMath` traits. Ported from the
+    Prover's `MathEquivTest`, with its rules extended to every function.
+
 ## [0.6.4] - 2026-11-25
 
 ### Added
