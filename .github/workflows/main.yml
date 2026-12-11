@@ -63,6 +63,6 @@ jobs:
       - name: Build Prover fixtures
         if: runner.os == 'Linux'
         run: |
-          for manifest in */tests/fixtures/*/Cargo.toml; do
+          for manifest in cvlr-fixed/tests/fixtures/*/Cargo.toml cvlr-mathint/tests/fixtures/*/Cargo.toml; do
             cargo certora-sbf --tools-version v1.53 --manifest-path "$manifest" --features certora
           done
