@@ -49,9 +49,12 @@
 //! a Prover that encodes 128-bit arithmetic and overflow checks correctly
 //! under sound signed math, which the Prover does from release 8.20.0.
 //!
-//! The functions are `#[inline]`, not `#[inline(always)]`: with them forced
-//! into the caller, the rules for `checked_mul` on `i64` and `i128` and
-//! `saturating_mul` on `i128` time out.
+//! The functions are `#[inline(never)]`, so that a program reaches the bodies
+//! the rules verified, whatever its opt-level; the Prover inlines them itself.
+//! Forced into the caller with `#[inline(always)]`, the rules for
+//! `checked_mul` on `i64` and `i128` and `saturating_mul` on `i128` time out.
+//! Do not mark them `#[inline(never)]` in a Prover inlining file: each call
+//! would then be opaque to the Prover, its result unconstrained.
 //!
 //! Each 128-bit result reaches the program as a `u128` through
 //! `NativeInt::into_u128`. The Prover writes that `u128` only when it can find
@@ -146,36 +149,36 @@ macro_rules! impl_native_signed_math {
         pub mod $mod_name {
             use crate::NativeInt;
 
-            #[inline]
+            #[inline(never)]
             fn zero() -> NativeInt {
                 NativeInt::from(0u64)
             }
 
             /// The largest value of the signed type.
-            #[inline]
+            #[inline(never)]
             fn smax() -> NativeInt {
                 $u_max / 2u64
             }
 
             /// The smallest value of the signed type, sign-extended, from
             /// `smax()`.
-            #[inline]
+            #[inline(never)]
             fn smin(smax: NativeInt) -> NativeInt {
                 (smax + 1u64).sext($bits)
             }
 
-            #[inline]
+            #[inline(never)]
             fn widen(x: $signed) -> NativeInt {
                 NativeInt::from(x as $unsigned).sext($bits)
             }
 
             /// `r` modulo `2^bits`, as the signed type.
-            #[inline]
+            #[inline(never)]
             fn wrap(r: NativeInt) -> $signed {
                 <$unsigned>::from(r.mask($bits)) as $signed
             }
 
-            #[inline]
+            #[inline(never)]
             fn checked(r: NativeInt) -> Option<$signed> {
                 let smax = smax();
                 if r.sge(smin(smax)) && r.sle(smax) {
@@ -185,7 +188,7 @@ macro_rules! impl_native_signed_math {
                 }
             }
 
-            #[inline]
+            #[inline(never)]
             fn saturated(r: NativeInt) -> $signed {
                 let smax = smax();
                 if r.slt(smin(smax)) {
@@ -198,7 +201,7 @@ macro_rules! impl_native_signed_math {
             }
 
             /// `|w|` for a widened `w`, and whether `w` is negative.
-            #[inline]
+            #[inline(never)]
             fn abs_sign(w: NativeInt) -> (NativeInt, bool) {
                 if w.slt(zero()) {
                     (-w, true)
@@ -208,13 +211,13 @@ macro_rules! impl_native_signed_math {
             }
 
             /// `|x|`, which for the smallest value is `smax() + 1`.
-            #[inline]
+            #[inline(never)]
             fn magnitude(x: $signed) -> NativeInt {
                 abs_sign(widen(x)).0
             }
 
             /// `lhs / rhs` rounded toward zero, for `rhs != 0`, unbounded.
-            #[inline]
+            #[inline(never)]
             fn quotient(lhs: $signed, rhs: $signed) -> NativeInt {
                 let (l, l_negative) = abs_sign(widen(lhs));
                 let (r, r_negative) = abs_sign(widen(rhs));
@@ -227,7 +230,7 @@ macro_rules! impl_native_signed_math {
             }
 
             #[doc = concat!("As [`", stringify!($signed), "::unsigned_abs`].")]
-            #[inline]
+            #[inline(never)]
             pub fn unsigned_abs(x: $signed) -> $unsigned {
                 if cfg!(feature = "rt") {
                     return x.unsigned_abs();
@@ -236,7 +239,7 @@ macro_rules! impl_native_signed_math {
             }
 
             #[doc = concat!("As [`", stringify!($signed), "::checked_abs`].")]
-            #[inline]
+            #[inline(never)]
             pub fn checked_abs(x: $signed) -> Option<$signed> {
                 if cfg!(feature = "rt") {
                     return x.checked_abs();
@@ -245,7 +248,7 @@ macro_rules! impl_native_signed_math {
             }
 
             #[doc = concat!("As [`", stringify!($signed), "::is_positive`].")]
-            #[inline]
+            #[inline(never)]
             pub fn is_positive(x: $signed) -> bool {
                 if cfg!(feature = "rt") {
                     return x.is_positive();
@@ -254,7 +257,7 @@ macro_rules! impl_native_signed_math {
             }
 
             #[doc = concat!("As [`", stringify!($signed), "::is_negative`].")]
-            #[inline]
+            #[inline(never)]
             pub fn is_negative(x: $signed) -> bool {
                 if cfg!(feature = "rt") {
                     return x.is_negative();
@@ -263,7 +266,7 @@ macro_rules! impl_native_signed_math {
             }
 
             #[doc = concat!("As [`", stringify!($signed), "::checked_mul`].")]
-            #[inline]
+            #[inline(never)]
             pub fn checked_mul(lhs: $signed, rhs: $signed) -> Option<$signed> {
                 if cfg!(feature = "rt") {
                     return lhs.checked_mul(rhs);
@@ -272,7 +275,7 @@ macro_rules! impl_native_signed_math {
             }
 
             #[doc = concat!("As [`", stringify!($signed), "::checked_div`].")]
-            #[inline]
+            #[inline(never)]
             pub fn checked_div(lhs: $signed, rhs: $signed) -> Option<$signed> {
                 if cfg!(feature = "rt") {
                     return lhs.checked_div(rhs);
@@ -284,7 +287,7 @@ macro_rules! impl_native_signed_math {
             }
 
             #[doc = concat!("As [`", stringify!($signed), "::checked_add`].")]
-            #[inline]
+            #[inline(never)]
             pub fn checked_add(lhs: $signed, rhs: $signed) -> Option<$signed> {
                 if cfg!(feature = "rt") {
                     return lhs.checked_add(rhs);
@@ -293,7 +296,7 @@ macro_rules! impl_native_signed_math {
             }
 
             #[doc = concat!("As [`", stringify!($signed), "::checked_sub`].")]
-            #[inline]
+            #[inline(never)]
             pub fn checked_sub(lhs: $signed, rhs: $signed) -> Option<$signed> {
                 if cfg!(feature = "rt") {
                     return lhs.checked_sub(rhs);
@@ -302,7 +305,7 @@ macro_rules! impl_native_signed_math {
             }
 
             #[doc = concat!("As [`", stringify!($signed), "::saturating_mul`].")]
-            #[inline]
+            #[inline(never)]
             pub fn saturating_mul(lhs: $signed, rhs: $signed) -> $signed {
                 if cfg!(feature = "rt") {
                     return lhs.saturating_mul(rhs);
@@ -311,7 +314,7 @@ macro_rules! impl_native_signed_math {
             }
 
             #[doc = concat!("As [`", stringify!($signed), "::saturating_add`].")]
-            #[inline]
+            #[inline(never)]
             pub fn saturating_add(lhs: $signed, rhs: $signed) -> $signed {
                 if cfg!(feature = "rt") {
                     return lhs.saturating_add(rhs);
@@ -320,7 +323,7 @@ macro_rules! impl_native_signed_math {
             }
 
             #[doc = concat!("As [`", stringify!($signed), "::saturating_sub`].")]
-            #[inline]
+            #[inline(never)]
             pub fn saturating_sub(lhs: $signed, rhs: $signed) -> $signed {
                 if cfg!(feature = "rt") {
                     return lhs.saturating_sub(rhs);
@@ -329,7 +332,7 @@ macro_rules! impl_native_signed_math {
             }
 
             #[doc = concat!("As [`", stringify!($signed), "::saturating_neg`].")]
-            #[inline]
+            #[inline(never)]
             pub fn saturating_neg(x: $signed) -> $signed {
                 if cfg!(feature = "rt") {
                     return x.saturating_neg();
@@ -338,7 +341,7 @@ macro_rules! impl_native_signed_math {
             }
 
             #[doc = concat!("As [`", stringify!($signed), "::saturating_abs`].")]
-            #[inline]
+            #[inline(never)]
             pub fn saturating_abs(x: $signed) -> $signed {
                 if cfg!(feature = "rt") {
                     return x.saturating_abs();
@@ -347,7 +350,7 @@ macro_rules! impl_native_signed_math {
             }
 
             #[doc = concat!("As [`", stringify!($signed), "::saturating_div`]: panics if `rhs` is zero.")]
-            #[inline]
+            #[inline(never)]
             pub fn saturating_div(lhs: $signed, rhs: $signed) -> $signed {
                 if cfg!(feature = "rt") {
                     return lhs.saturating_div(rhs);
@@ -359,7 +362,7 @@ macro_rules! impl_native_signed_math {
             }
 
             #[doc = concat!("As [`", stringify!($signed), "::wrapping_sub`].")]
-            #[inline]
+            #[inline(never)]
             pub fn wrapping_sub(lhs: $signed, rhs: $signed) -> $signed {
                 if cfg!(feature = "rt") {
                     return lhs.wrapping_sub(rhs);
@@ -368,7 +371,7 @@ macro_rules! impl_native_signed_math {
             }
 
             /// `x > y`.
-            #[inline]
+            #[inline(never)]
             pub fn is_gt(x: $signed, y: $signed) -> bool {
                 if cfg!(feature = "rt") {
                     return x > y;
@@ -377,7 +380,7 @@ macro_rules! impl_native_signed_math {
             }
 
             /// `x < y`.
-            #[inline]
+            #[inline(never)]
             pub fn is_lt(x: $signed, y: $signed) -> bool {
                 if cfg!(feature = "rt") {
                     return x < y;
@@ -386,7 +389,7 @@ macro_rules! impl_native_signed_math {
             }
 
             #[doc = concat!("`x.wrapping_neg() as ", stringify!($unsigned), "`.")]
-            #[inline]
+            #[inline(never)]
             pub fn neg_to_unsigned(x: $signed) -> $unsigned {
                 if cfg!(feature = "rt") {
                     return x.wrapping_neg() as $unsigned;
@@ -395,7 +398,7 @@ macro_rules! impl_native_signed_math {
             }
 
             #[doc = concat!("`x.max(0) as ", stringify!($unsigned), "`.")]
-            #[inline]
+            #[inline(never)]
             pub fn clamp_pos(x: $signed) -> $unsigned {
                 if cfg!(feature = "rt") {
                     return x.max(0) as $unsigned;
@@ -411,79 +414,79 @@ macro_rules! impl_native_signed_math {
         impl NativeSignedMath for $signed {
             type Unsigned = $unsigned;
 
-            #[inline]
+            #[inline(never)]
             fn n_unsigned_abs(self) -> $unsigned {
                 $mod_name::unsigned_abs(self)
             }
-            #[inline]
+            #[inline(never)]
             fn n_checked_abs(self) -> Option<Self> {
                 $mod_name::checked_abs(self)
             }
-            #[inline]
+            #[inline(never)]
             fn n_is_positive(self) -> bool {
                 $mod_name::is_positive(self)
             }
-            #[inline]
+            #[inline(never)]
             fn n_is_negative(self) -> bool {
                 $mod_name::is_negative(self)
             }
-            #[inline]
+            #[inline(never)]
             fn n_checked_mul(self, rhs: Self) -> Option<Self> {
                 $mod_name::checked_mul(self, rhs)
             }
-            #[inline]
+            #[inline(never)]
             fn n_checked_div(self, rhs: Self) -> Option<Self> {
                 $mod_name::checked_div(self, rhs)
             }
-            #[inline]
+            #[inline(never)]
             fn n_checked_add(self, rhs: Self) -> Option<Self> {
                 $mod_name::checked_add(self, rhs)
             }
-            #[inline]
+            #[inline(never)]
             fn n_checked_sub(self, rhs: Self) -> Option<Self> {
                 $mod_name::checked_sub(self, rhs)
             }
-            #[inline]
+            #[inline(never)]
             fn n_saturating_mul(self, rhs: Self) -> Self {
                 $mod_name::saturating_mul(self, rhs)
             }
-            #[inline]
+            #[inline(never)]
             fn n_saturating_add(self, rhs: Self) -> Self {
                 $mod_name::saturating_add(self, rhs)
             }
-            #[inline]
+            #[inline(never)]
             fn n_saturating_sub(self, rhs: Self) -> Self {
                 $mod_name::saturating_sub(self, rhs)
             }
-            #[inline]
+            #[inline(never)]
             fn n_saturating_neg(self) -> Self {
                 $mod_name::saturating_neg(self)
             }
-            #[inline]
+            #[inline(never)]
             fn n_saturating_abs(self) -> Self {
                 $mod_name::saturating_abs(self)
             }
-            #[inline]
+            #[inline(never)]
             fn n_saturating_div(self, rhs: Self) -> Self {
                 $mod_name::saturating_div(self, rhs)
             }
-            #[inline]
+            #[inline(never)]
             fn n_wrapping_sub(self, rhs: Self) -> Self {
                 $mod_name::wrapping_sub(self, rhs)
             }
-            #[inline]
+            #[inline(never)]
             fn n_is_gt(self, other: Self) -> bool {
                 $mod_name::is_gt(self, other)
             }
-            #[inline]
+            #[inline(never)]
             fn n_is_lt(self, other: Self) -> bool {
                 $mod_name::is_lt(self, other)
             }
-            #[inline]
+            #[inline(never)]
             fn n_neg_to_unsigned(self) -> $unsigned {
                 $mod_name::neg_to_unsigned(self)
             }
-            #[inline]
+            #[inline(never)]
             fn n_clamp_pos(self) -> $unsigned {
                 $mod_name::clamp_pos(self)
             }
@@ -499,12 +502,12 @@ macro_rules! impl_native_unsigned_math {
         pub mod $mod_name {
             use crate::NativeInt;
 
-            #[inline]
+            #[inline(never)]
             fn umax() -> NativeInt {
                 $u_max
             }
 
-            #[inline]
+            #[inline(never)]
             fn checked(r: NativeInt) -> Option<$unsigned> {
                 if r > umax() {
                     None
@@ -513,7 +516,7 @@ macro_rules! impl_native_unsigned_math {
                 }
             }
 
-            #[inline]
+            #[inline(never)]
             fn saturated(r: NativeInt) -> $unsigned {
                 if r > umax() {
                     $unsigned::MAX
@@ -523,7 +526,7 @@ macro_rules! impl_native_unsigned_math {
             }
 
             #[doc = concat!("As [`", stringify!($unsigned), "::checked_mul`].")]
-            #[inline]
+            #[inline(never)]
             pub fn checked_mul(lhs: $unsigned, rhs: $unsigned) -> Option<$unsigned> {
                 if cfg!(feature = "rt") {
                     return lhs.checked_mul(rhs);
@@ -532,7 +535,7 @@ macro_rules! impl_native_unsigned_math {
             }
 
             #[doc = concat!("As [`", stringify!($unsigned), "::checked_add`].")]
-            #[inline]
+            #[inline(never)]
             pub fn checked_add(lhs: $unsigned, rhs: $unsigned) -> Option<$unsigned> {
                 if cfg!(feature = "rt") {
                     return lhs.checked_add(rhs);
@@ -541,7 +544,7 @@ macro_rules! impl_native_unsigned_math {
             }
 
             #[doc = concat!("As [`", stringify!($unsigned), "::checked_sub`].")]
-            #[inline]
+            #[inline(never)]
             pub fn checked_sub(lhs: $unsigned, rhs: $unsigned) -> Option<$unsigned> {
                 if cfg!(feature = "rt") {
                     return lhs.checked_sub(rhs);
@@ -555,7 +558,7 @@ macro_rules! impl_native_unsigned_math {
             }
 
             #[doc = concat!("As [`", stringify!($unsigned), "::checked_div`].")]
-            #[inline]
+            #[inline(never)]
             pub fn checked_div(lhs: $unsigned, rhs: $unsigned) -> Option<$unsigned> {
                 if cfg!(feature = "rt") {
                     return lhs.checked_div(rhs);
@@ -568,7 +571,7 @@ macro_rules! impl_native_unsigned_math {
             }
 
             #[doc = concat!("As [`", stringify!($unsigned), "::saturating_add`].")]
-            #[inline]
+            #[inline(never)]
             pub fn saturating_add(lhs: $unsigned, rhs: $unsigned) -> $unsigned {
                 if cfg!(feature = "rt") {
                     return lhs.saturating_add(rhs);
@@ -577,7 +580,7 @@ macro_rules! impl_native_unsigned_math {
             }
 
             #[doc = concat!("As [`", stringify!($unsigned), "::saturating_sub`].")]
-            #[inline]
+            #[inline(never)]
             pub fn saturating_sub(lhs: $unsigned, rhs: $unsigned) -> $unsigned {
                 if cfg!(feature = "rt") {
                     return lhs.saturating_sub(rhs);
@@ -591,7 +594,7 @@ macro_rules! impl_native_unsigned_math {
             }
 
             #[doc = concat!("As [`", stringify!($unsigned), "::saturating_mul`].")]
-            #[inline]
+            #[inline(never)]
             pub fn saturating_mul(lhs: $unsigned, rhs: $unsigned) -> $unsigned {
                 if cfg!(feature = "rt") {
                     return lhs.saturating_mul(rhs);
@@ -600,7 +603,7 @@ macro_rules! impl_native_unsigned_math {
             }
 
             #[doc = concat!("As [`", stringify!($unsigned), "::saturating_div`]: panics if `rhs` is zero.")]
-            #[inline]
+            #[inline(never)]
             pub fn saturating_div(lhs: $unsigned, rhs: $unsigned) -> $unsigned {
                 if cfg!(feature = "rt") {
                     return lhs.saturating_div(rhs);
@@ -612,7 +615,7 @@ macro_rules! impl_native_unsigned_math {
             }
 
             #[doc = concat!("`x.min(", stringify!($signed), "::MAX as ", stringify!($unsigned), ") as ", stringify!($signed), "`.")]
-            #[inline]
+            #[inline(never)]
             pub fn to_signed_clamped(x: $unsigned) -> $signed {
                 if cfg!(feature = "rt") {
                     return x.min($signed::MAX as $unsigned) as $signed;
@@ -628,39 +631,39 @@ macro_rules! impl_native_unsigned_math {
         impl NativeUnsignedMath for $unsigned {
             type Signed = $signed;
 
-            #[inline]
+            #[inline(never)]
             fn n_checked_mul(self, rhs: Self) -> Option<Self> {
                 $mod_name::checked_mul(self, rhs)
             }
-            #[inline]
+            #[inline(never)]
             fn n_checked_add(self, rhs: Self) -> Option<Self> {
                 $mod_name::checked_add(self, rhs)
             }
-            #[inline]
+            #[inline(never)]
             fn n_checked_sub(self, rhs: Self) -> Option<Self> {
                 $mod_name::checked_sub(self, rhs)
             }
-            #[inline]
+            #[inline(never)]
             fn n_checked_div(self, rhs: Self) -> Option<Self> {
                 $mod_name::checked_div(self, rhs)
             }
-            #[inline]
+            #[inline(never)]
             fn n_saturating_add(self, rhs: Self) -> Self {
                 $mod_name::saturating_add(self, rhs)
             }
-            #[inline]
+            #[inline(never)]
             fn n_saturating_sub(self, rhs: Self) -> Self {
                 $mod_name::saturating_sub(self, rhs)
             }
-            #[inline]
+            #[inline(never)]
             fn n_saturating_mul(self, rhs: Self) -> Self {
                 $mod_name::saturating_mul(self, rhs)
             }
-            #[inline]
+            #[inline(never)]
             fn n_saturating_div(self, rhs: Self) -> Self {
                 $mod_name::saturating_div(self, rhs)
             }
-            #[inline]
+            #[inline(never)]
             fn n_to_signed_clamped(self) -> $signed {
                 $mod_name::to_signed_clamped(self)
             }
