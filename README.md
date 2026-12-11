@@ -28,4 +28,4 @@ cargo install cargo-expand
 
 ## Release
 
-**Current release:** `0.6.4` 
+**Current release:** `0.6.5` 

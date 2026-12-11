@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 <!-- next-header -->
 ## [Unreleased] - ReleaseDate
 
+## [0.6.5] - 2026-12-11
+
 ### Added
   - `cvlr-mathint`'s `native_math` module (also `cvlr::mathint::native_math`):
     the standard library's `checked_*`, `saturating_*` and `wrapping_sub`
@@ -154,7 +156,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 
 <!-- next-url -->
-[Unreleased]: https://github.com/Certora/cvlr/compare/cvlr-v0.6.4...HEAD
+[Unreleased]: https://github.com/Certora/cvlr/compare/cvlr-v0.6.5...HEAD
+[0.6.5]: https://github.com/Certora/cvlr/compare/cvlr-v0.6.4...cvlr-v0.6.5
 [0.6.4]: https://github.com/Certora/cvlr/compare/cvlr-v0.6.3...cvlr-v0.6.4
 [0.6.3]: https://github.com/Certora/cvlr/compare/cvlr-v0.6.2...cvlr-v0.6.3
 [0.6.2]: https://github.com/Certora/cvlr/compare/cvlr-v0.6.1...cvlr-v0.6.2
