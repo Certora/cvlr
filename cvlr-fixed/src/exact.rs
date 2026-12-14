@@ -97,8 +97,10 @@
 //!
 //! Each native result reaches the program as a `u128` through
 //! `NativeInt::into_u128`. The Prover writes that `u128` only when it can find
-//! the stack slot that receives it, and otherwise logs "Cannot determine the
-//! returned low and high bits" and leaves the result unconstrained. Every
+//! the stack slot that receives it. Otherwise it logs "Cannot determine the
+//! returned low and high bits" and writes nothing, so the slot keeps whatever
+//! it held: unconstrained if fresh, but the previous value if the program wrote
+//! the slot before, which can make a false assertion verify. Every
 //! method and operator that computes on native integers, and every method
 //! built on one, is `#[inline(always)]`, so that the slot is in the program's
 //! own frame whatever its opt-level; a run that logs that warning still cannot
