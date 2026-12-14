@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 <!-- next-header -->
 ## [Unreleased] - ReleaseDate
 
+### Fixed
+  - The docs of `cvlr-mathint`'s `native_math` and `cvlr-fixed`'s `exact`
+    said a `u128` result the Prover cannot place is left unconstrained. The
+    Prover writes nothing then, so the slot keeps its previous value if the
+    program wrote it before, which can make a false assertion verify.
+
 ## [0.6.5] - 2026-12-11
 
 ### Added
