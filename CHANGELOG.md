@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 <!-- next-header -->
 ## [Unreleased] - ReleaseDate
 
+## [0.6.6] - 2026-12-14
+
 ### Fixed
   - The docs of `cvlr-mathint`'s `native_math` and `cvlr-fixed`'s `exact`
     said a `u128` result the Prover cannot place is left unconstrained. The
@@ -162,7 +164,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 
 <!-- next-url -->
-[Unreleased]: https://github.com/Certora/cvlr/compare/cvlr-v0.6.5...HEAD
+[Unreleased]: https://github.com/Certora/cvlr/compare/cvlr-v0.6.6...HEAD
+[0.6.6]: https://github.com/Certora/cvlr/compare/cvlr-v0.6.5...cvlr-v0.6.6
 [0.6.5]: https://github.com/Certora/cvlr/compare/cvlr-v0.6.4...cvlr-v0.6.5
 [0.6.4]: https://github.com/Certora/cvlr/compare/cvlr-v0.6.3...cvlr-v0.6.4
 [0.6.3]: https://github.com/Certora/cvlr/compare/cvlr-v0.6.2...cvlr-v0.6.3
