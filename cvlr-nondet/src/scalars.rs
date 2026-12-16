@@ -1,11 +1,7 @@
 use crate::Nondet;
 
 mod rt_decls {
-    #[cfg_attr(
-        all(target_family = "wasm", target_os = "none"),
-        link(wasm_import_module = "env")
-    )]
-    #[allow(improper_ctypes)]
+    #[link(wasm_import_module = "env")]
     extern "C" {
         // Definition of external functions that represent getting arbitrary values
         pub fn CVT_nondet_u8() -> u8;

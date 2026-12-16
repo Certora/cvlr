@@ -1,11 +1,7 @@
 /// Declarations of the Prover's call-trace builtins, which the functions of
 /// this crate wrap. Their items are also exported at the crate root.
 pub mod rt_decls {
-    #[cfg_attr(
-        all(target_family = "wasm", target_os = "none"),
-        link(wasm_import_module = "env")
-    )]
-    #[allow(improper_ctypes)]
+    #[link(wasm_import_module = "env")]
     extern "C" {
         /// Prover builtin: a call-trace line showing `tag`. Wrapped by
         /// [`CvlrLogger::log`](crate::CvlrLogger::log).
